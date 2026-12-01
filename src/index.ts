@@ -1,5 +1,5 @@
 import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
-import type * as NativeRenderingState from "@oh-my-pi/pi-tui/native/state";
+import { createRoot, effect, nativeRendering, untrack } from "@oh-my-pi/pi-tui";
 import { plainReport, RankingPanel, type RankingReport } from "./panel.ts";
 import { isFirstParty, type RankedProvider, rankProviders } from "./ranking.ts";
 import { StatsCache } from "./stats.ts";
@@ -37,7 +37,6 @@ export default async function fastcel(pi: ExtensionAPI): Promise<void> {
 	// - otherwise, in Tern's native view, on a row under the composer, because Tern lists extension statuses
 	//   last among the composer's facts and hides them first once usage figures fill that row;
 	// - otherwise in the status line, where a plain terminal prints it on a line of its own.
-	const nativeRendering = await loadNativeRenderingState();
 	// Subagent sessions share the bus and load their own copy of a host, so hosts are counted by id.
 	const hosts = new Set<string>();
 	let shown: { text: string | undefined; surface: Surface } = { text: undefined, surface: "status" };
@@ -49,7 +48,7 @@ export default async function fastcel(pi: ExtensionAPI): Promise<void> {
 	};
 	const showIndicator = (ctx: ExtensionContext, text: string | undefined): void => {
 		indicatorCtx = ctx;
-		const surface: Surface = hosts.size > 0 ? "line" : nativeRendering?.isNativeRendering() ? "widget" : "status";
+		const surface: Surface = hosts.size > 0 ? "line" : untrack(nativeRendering) ? "widget" : "status";
 		if (shown.text === text && shown.surface === surface) return;
 		if (shown.text !== undefined && shown.surface !== surface) put(ctx, shown.surface, undefined);
 		put(ctx, surface, text);
@@ -60,7 +59,7 @@ export default async function fastcel(pi: ExtensionAPI): Promise<void> {
 		const ctx = indicatorCtx;
 		ctx?.setTimeout(() => showIndicator(ctx, shown.text), 0);
 	};
-	const stopWatchingNative = nativeRendering?.onNativeRenderingChange(moveIndicator);
+	const stopWatchingNative = watchNativeRendering(moveIndicator);
 	const stopWatchingHosts = pi.events.on(LINE_HOST_CHANNEL, data => {
 		if (!isObject(data) || typeof data.id !== "string") return;
 		if (data.active === false) hosts.delete(data.id);
@@ -69,7 +68,7 @@ export default async function fastcel(pi: ExtensionAPI): Promise<void> {
 	});
 	pi.events.emit(LINE_QUERY_CHANNEL, undefined);
 	pi.on("session_shutdown", () => {
-		stopWatchingNative?.();
+		stopWatchingNative();
 		stopWatchingHosts();
 	});
 
@@ -183,15 +182,19 @@ export default async function fastcel(pi: ExtensionAPI): Promise<void> {
 }
 
 /**
- * OMP's process-wide flag for Tern's native view. It is an internal OMP module that another OMP version may
- * move, so it is imported at runtime and its absence only means the pick stays in the status line.
+ * Calls `onChange` whenever Tern's native view opens or closes. `nativeRendering` is OMP's reactive,
+ * process-wide flag for it; returns the call that stops watching.
  */
-async function loadNativeRenderingState(): Promise<typeof NativeRenderingState | undefined> {
-	try {
-		return await import("@oh-my-pi/pi-tui/native/state");
-	} catch {
-		return undefined;
-	}
+function watchNativeRendering(onChange: () => void): () => void {
+	return createRoot(dispose => {
+		let previous: boolean | undefined;
+		effect(() => {
+			const native = nativeRendering();
+			if (previous !== undefined && native !== previous) untrack(onChange);
+			previous = native;
+		});
+		return dispose;
+	});
 }
 
 /** Origin of Vercel AI Gateway when the model is served through it. */

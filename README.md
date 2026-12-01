@@ -44,7 +44,7 @@ omp plugin install github:DavidCarliez/fastcel
 
 From a local checkout, link it instead: `omp plugin link /path/to/fastcel`.
 
-You need a Vercel AI Gateway key configured for OMP's `vercel-ai-gateway` provider, either in `AI_GATEWAY_API_KEY` or through `/login`. fastcel is tested with OMP 18.14.0.
+You need a Vercel AI Gateway key configured for OMP's `vercel-ai-gateway` provider, either in `AI_GATEWAY_API_KEY` or through `/login`. fastcel is tested with OMP 19.4.1 and needs OMP 19.2 or later.
 
 ## Use
 

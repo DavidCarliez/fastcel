@@ -1,4 +1,3 @@
-import type { Component } from "@oh-my-pi/pi-tui";
 import { isFirstParty, type RankedProvider } from "./ranking.ts";
 
 /** What `/fastcel` shows: a model's providers, fastest first, and notes under them. */
@@ -37,9 +36,9 @@ interface Column {
 
 /**
  * `/fastcel` in the interactive TUI: a ranked table of the model's providers with a bar for each one's speed,
- * which closes on any key. Tern draws the same rows as a plain terminal.
+ * which closes on any key. Tern draws the same rows as a plain terminal. OMP takes it as a rows object.
  */
-export class RankingPanel implements Component {
+export class RankingPanel {
 	readonly #report: RankingReport;
 	readonly #theme: PanelTheme;
 	readonly #close: () => void;

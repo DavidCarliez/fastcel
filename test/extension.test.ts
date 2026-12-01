@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import { setNativeRendering } from "@oh-my-pi/pi-tui/native/state";
+import { setNativeRenderingForTest as setNativeRendering } from "@oh-my-pi/pi-tui";
 import fastcel from "../src/index.ts";
 
 type Handler = (event: unknown, ctx: unknown) => unknown;
